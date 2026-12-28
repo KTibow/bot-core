@@ -1,0 +1,12 @@
+{
+  "name": "bot-viz",
+  "private": true,
+  "type": "module",
+  "description": "Pictures for bots, as PNGs: charts, graphs, bars, sheets, hand-placed pages and code",
+  "dependencies": {
+    "elkjs": "^0.12.2",
+    "playwright-core": "^1.66.0",
+    "roughjs": "^4.6.6",
+    "shiki": "^4.6.1"
+  }
+}

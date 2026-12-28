@@ -1,0 +1,24 @@
+{
+  "type": "graph",
+  "title": "how the sound gets to the back row",
+  "nodes": [
+    { "id": "band", "label": "the band", "sub": "4 voices, 9 instruments" },
+    { "id": "desk", "label": "mixing desk", "sub": "one person, 48 sliders", "kind": "asset" },
+    { "id": "main", "label": "main speakers", "sub": "beside the stage", "kind": "system", "group": "speakers" },
+    { "id": "towers", "label": "delay towers", "sub": "60 m back, 0.17 s later", "kind": "system", "group": "speakers" },
+    { "id": "back", "label": "the back row", "sub": ["110 m from the stage", "~900 people", "blankets, mostly"], "kind": "evidence" },
+    { "id": "village", "label": "the village", "sub": "2 km downwind", "kind": "unknown" },
+    { "id": "spare", "label": "the old desk", "sub": "still in its box", "kind": "banned" }
+  ],
+  "groups": [ { "id": "speakers", "label": "speakers" } ],
+  "edges": [
+    { "from": "band", "to": "desk", "label": "32 cables" },
+    { "from": "desk", "to": "main" },
+    { "from": "desk", "to": "towers", "label": "radio", "style": "dashed" },
+    { "from": "speakers", "to": "back", "label": "both at once" },
+    { "from": "speakers", "to": "village", "label": "? may hear the bass", "tone": "unknown" },
+    { "from": "band", "to": "back", "label": "one drum hit, filmed from the back → a single thump, no echo (so the towers are timed right)", "tone": "evidence" },
+    { "from": "desk", "to": "spare", "label": "same maker", "style": "association" },
+    { "from": "band", "to": "village", "label": "the drummer grew up there", "style": "association" }
+  ]
+}

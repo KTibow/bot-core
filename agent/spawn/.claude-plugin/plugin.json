@@ -1,0 +1,1 @@
+{ "name": "agents", "version": "1.0.0", "description": "spawn: start an agent of any type on any model. Replaces the built-in Agent tool for a bot's agents." }

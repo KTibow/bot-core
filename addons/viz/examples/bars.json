@@ -1,0 +1,7 @@
+{
+  "type": "bars",
+  "title": "bikes over the harbour bridge: a Tuesday morning, per half hour",
+  "values": [310, 890, 2460, 3720, 1980, 1150, 1240],
+  "start": "06:30",
+  "step": 30
+}

@@ -1,0 +1,1 @@
+{ "name": "prompt", "version": "1.0.0", "description": "Keeps a bot agent's instructions in its system prompt current across compactions." }

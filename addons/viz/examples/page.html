@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- A page placed by hand:  node render.mjs examples/page.html -o out/page.png
+     For what the other kinds don't draw: several charts side by side, a donut, a tree map, a timeline, a matrix.
+     The renderer loads the page, adds the house fonts, then tells the page with a `vizfonts` event on window. When the
+     page sets window.READY = true, <div id="art"> is screenshotted at 2x, and every text node under it goes into the
+     PNG's viz-text chunk. A page can leave what it found wrong with itself in window.PROBLEMS (an array of strings):
+     the renderer prints each one and renders all the same, so read its output. -->
+<html lang="en"><head><meta charset="utf-8"><title>example page</title>
+<style>html, body { margin: 0; background: #0B0B0C; } #art { width: 900px; height: 350px; } svg { display: block; } text { font-family: var(--viz-font, Geist); }</style>
+</head><body><div id="art">
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="350" viewBox="0 0 900 350" role="img" aria-label="an example page: a donut and bars">
+  <rect width="900" height="350" fill="#0B0B0C"/>
+  <text id="title" x="40" y="56" font-size="26" font-weight="700" fill="#F4F4F4">where the week went</text>
+  <text x="860" y="53" font-size="17" fill="#D2D2D2" text-anchor="end" data-clear="title">hours, by kind of work</text>
+  <line x1="40" y1="74" x2="860" y2="74" stroke="#2A2A2D"/>
+</svg></div>
+<script>
+const NS = 'http://www.w3.org/2000/svg', svg = document.querySelector('svg');
+const el = (name, attrs, text) => {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  svg.append(e);
+  return e;
+};
+const text = (x, y, s, size, fill, attrs = {}) =>
+  el('text', { x, y, 'font-size': size, fill, ...attrs }, s);
+const HOURS = [['building', 22], ['calls', 10], ['paperwork', 8]], SHADE = ['#F4F4F4', '#D2D2D2', '#8E8E93'];
+const total = HOURS.reduce((s, h) => s + h[1], 0);
+
+// the donut: each part an arc along the outside and back along the inside
+const [cx, cy, R, r] = [160, 250, 84, 50];
+const pt = (rad, a) => [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
+let a = -Math.PI / 2;
+HOURS.forEach(([name, hours], i) => {
+  const b = a + 2 * Math.PI * hours / total, big = b - a > Math.PI ? 1 : 0;
+  const [x0, y0] = pt(R, a), [x1, y1] = pt(R, b), [x2, y2] = pt(r, b), [x3, y3] = pt(r, a);
+  el('path', { d: `M${x0},${y0} A${R},${R} 0 ${big} 1 ${x1},${y1} L${x2},${y2} A${r},${r} 0 ${big} 0 ${x3},${y3} Z`, fill: SHADE[i] });
+
+  // a bar for the same part, as long as its share of the widest one
+  const y = 126 + i * 78;
+  text(420, y, name, 20, '#F4F4F4');
+  text(760, y, `${hours} h`, 17, '#D2D2D2', { 'text-anchor': 'end', 'data-max': 100 });
+  el('rect', { x: 420, y: y + 14, width: 340 * hours / HOURS[0][1], height: 14, rx: 3, fill: SHADE[i] });
+  a = b;
+});
+text(cx, cy + 7, `${total} h`, 30, '#F4F4F4', { 'font-weight': 700, 'text-anchor': 'middle' });
+
+// the page's own check, once the house fonts are in (text is only measurable then). data-max on a text: its width
+// must fit that many px. data-clear: a comma-separated list of ids whose boxes it must not touch.
+addEventListener('vizfonts', () => {
+  const problems = [];
+  for (const t of document.querySelectorAll('#art text[data-max]')) {
+    const w = t.getBBox().width + 2;
+    if (w > Number(t.dataset.max)) problems.push(`too wide: ${Math.round(w)} of ${t.dataset.max}: "${t.textContent}"`);
+  }
+  for (const t of document.querySelectorAll('#art text[data-clear]')) {
+    const p = t.getBBox();
+    for (const id of t.dataset.clear.split(',')) {
+      const e = document.getElementById(id);
+      if (!e) { problems.push(`data-clear names no element: ${id}`); continue; }
+      const b = e.getBBox();
+      const touch = p.x < b.x + b.width + 2 && b.x < p.x + p.width + 2 && p.y < b.y + b.height + 2 && b.y < p.y + p.height + 2;
+      if (touch) problems.push(`touches #${id}: "${t.textContent}"`);
+    }
+  }
+  window.PROBLEMS = problems;
+  window.READY = true;
+});
+</script></body></html>

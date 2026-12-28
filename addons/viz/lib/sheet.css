@@ -1,0 +1,31 @@
+/* Sheets: page-style pictures (a finding with its charts and numbers). Dark, no cards, one accent.
+   Width is the page's own (980 to 1120 suits Discord). */
+body:has(#art.sheet){background:var(--viz-surface,#0f0f10)} /* or a sheet of fractional height ends in a white hairline */
+#art.sheet{--bg:var(--viz-surface,#0f0f10);--ink:var(--viz-on-surface,#f4f4f3);--soft:var(--viz-on-surface-variant,#b2b2b4);--dim:var(--viz-outline,#8a8a8e);--rule:var(--viz-surface-container-highest,#29292b);
+ --a:var(--viz-primary,#8c9bff);--on-a:#0e0e0e;--g1:var(--viz-outline-variant,#5f5f65);--g2:var(--viz-surface-container-highest,#434348);--g3:var(--viz-surface-container-high,#2d2d31);
+ box-sizing:border-box;width:1080px;padding:60px 64px 56px;background:var(--bg);color:var(--soft);
+ font:400 19px/1.45 var(--viz-font,Geist),sans-serif;-webkit-font-smoothing:antialiased}
+#art.sheet *{box-sizing:border-box}
+#art.sheet h1{margin:0;color:var(--ink);font-size:50px;line-height:1.06;font-weight:700;letter-spacing:-.03em;text-wrap:balance}
+#art.sheet .lede{margin:20px 0 0;max-width:46em;color:var(--soft);font-size:20px;text-wrap:pretty}
+#art.sheet h2{margin:0;color:var(--ink);font-size:25px;line-height:1.2;font-weight:650;letter-spacing:-.014em}
+#art.sheet h2+p{margin:6px 0 0;color:var(--dim);font-size:17px}
+#art.sheet section{margin-top:52px}
+#art.sheet .two{display:grid;grid-template-columns:1fr 1fr;gap:0 56px}
+#art.sheet b{color:var(--ink);font-weight:560} #art.sheet .dim{color:var(--dim)} #art.sheet .hi{color:var(--a)}
+#art.sheet table{width:100%;border-collapse:collapse;margin-top:18px} #art.sheet th{padding:0 0 10px 14px;color:var(--dim);font-weight:400;font-size:16px;text-align:right;vertical-align:bottom;line-height:1.2}
+#art.sheet td{padding:11px 0 11px 14px;border-top:1px solid var(--rule);text-align:right;white-space:nowrap} #art.sheet :is(th,td):first-child{padding-left:0;text-align:left} #art.sheet td:first-child{color:var(--ink);font-weight:500}
+#art.sheet svg text{stroke:var(--bg);stroke-width:7px;paint-order:stroke;stroke-linejoin:round;font-family:var(--viz-font,Geist),sans-serif;fill:var(--dim);font-size:16px}
+/* the round style (viz.json): bigger and heavier type, and rows are filled blocks 4px apart, not ruled lines */
+.viz-round #art.sheet{padding:52px 48px 48px;font-size:25px;font-weight:500;line-height:1.35}
+.viz-round #art.sheet h1{font-size:62px;line-height:1.08;font-weight:850;letter-spacing:0} .viz-round #art.sheet .lede{margin-top:14px;font-size:28px}
+.viz-round #art.sheet h2{font-size:34px;font-weight:800;letter-spacing:0} .viz-round #art.sheet h2+p{margin-top:2px;color:var(--soft);font-size:24px}
+.viz-round #art.sheet section{margin-top:44px} .viz-round #art.sheet .two{gap:0 32px}
+.viz-round #art.sheet b{font-weight:750}
+.viz-round #art.sheet table{margin-top:14px;border-collapse:separate;border-spacing:0 4px} .viz-round #art.sheet th{padding:0 22px 4px;color:var(--soft);font-weight:550;font-size:22px}
+.viz-round #art.sheet td{padding:14px 22px;border:0;background:var(--viz-surface-container,#1c1b1e);color:var(--ink);font-weight:650} .viz-round #art.sheet td:first-child{padding-left:22px;font-weight:750} .viz-round #art.sheet th:first-child{padding-left:22px}
+.viz-round #art.sheet td:first-child{border-radius:6px 0 0 6px} .viz-round #art.sheet td:last-child{border-radius:0 6px 6px 0} .viz-round #art.sheet td:only-child{border-radius:6px}
+.viz-round #art.sheet tr:not(:has(+tr)) td:first-child{border-bottom-left-radius:22px} .viz-round #art.sheet tr:not(:has(+tr)) td:last-child{border-bottom-right-radius:22px}
+.viz-round #art.sheet :is(tr:first-child,tr:has(th)+tr) td:first-child{border-top-left-radius:22px} .viz-round #art.sheet :is(tr:first-child,tr:has(th)+tr) td:last-child{border-top-right-radius:22px}
+.viz-round #art.sheet td.hi{background:var(--a);color:var(--viz-on-primary,#0e0e0e)}
+.viz-round #art.sheet svg text{font-size:22px;font-weight:600}

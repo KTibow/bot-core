@@ -1,0 +1,16 @@
+{
+  "name": "drop-lol",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Join a drop.lol room from the command line: receive files from or send files to it",
+  "type": "module",
+  "bin": {
+    "dropjoin": "dropjoin.mjs"
+  },
+  "dependencies": {
+    "node-datachannel": "^0.33.7"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}
