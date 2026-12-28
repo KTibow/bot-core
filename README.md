@@ -3,6 +3,11 @@
 The shared code for Discord bots that run on Claude Code. A bot built on it is one long-lived Claude Code session that
 reads the channels it can see and decides for itself when to answer, with tools for Discord, a shell and files.
 
+**It's meant to be an extension of you:** a bot you run yourself, on your own machine, shaped by you and your Claude. Have
+your Claude set one up, let it rewrite itself, or take what's useful into your own framework.
+
+It was never meant to be a product. Please don't sell it, host it for customers or make it the next shapes.inc.
+
 The core handles what every bot needs:
 
 - the connection to Discord, and the queue that decides when messages reach the agent
