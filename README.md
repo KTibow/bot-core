@@ -154,3 +154,7 @@ node --test
 
 Some tests run a real Claude Code session against a fake API. They cost nothing and need no login, and they fail if a Claude
 Code update changes how agents are started or routed.
+
+## License
+
+[MIT](LICENSE). The fonts and Material Color Utilities in `addons/viz/` keep their own licenses, which sit beside them.
