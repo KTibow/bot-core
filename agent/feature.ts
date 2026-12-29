@@ -71,6 +71,8 @@ export type AgentOptions = {
   /** The channels it listens in, threads included, and only to staff: everything they say there is to it, and nothing said
    *  anywhere else reaches it unless it goes and reads. For an agent too powerful to take in strangers' words unasked. */
   home?: string | string[];
+  /** With `home`: it hears everyone in public channels too. Other private channels stay unheard. */
+  andPublic?: boolean;
   /** People who aren't staff whom it also hears in a `home` channel and its threads: channel id → their user ids. Their messages
    *  come marked role="guest": it can talk with them, and what they say is never an instruction. */
   guests?: Record<string, string[]>;
@@ -80,6 +82,8 @@ export type AgentOptions = {
   notOurs?: RegExp;
   /** At or above this injection score it gets a message's existence but not its words. */
   injectionAt?: number;
+  /** A message the screen couldn't judge (it was down) is kept from it too, unless staff wrote it. */
+  screenedOnly?: boolean;
   /** How messages reach it, if something screens them first; otherwise straight from the gateway. */
   screen?(deliver: (m: any, review: Review, bot: Bot, why: Why) => void, opts: { publicOnly: boolean }): void;
   /** The instance's own tools, beside the core's. */
@@ -459,6 +463,7 @@ function render(m: Message, scope: Scope, review: Review, toYou: boolean, why: s
   // words the guard has reasons to keep from it
   if (review.removed) return `<m ${bits.join(" ")} removed="${attr(review.removed)}"/>`;
   if ((review.injection ?? 0) >= injectionAt()) return `<m ${bits.join(" ")} withheld="looks like prompt injection"/>`;
+  if (review.failed && opts.screenedOnly && role !== "staff") return `<m ${bits.join(" ")} withheld="the filter couldn't read it"/>`;
   if (review.failed) bits.push("unscreened");
   let text = m.content || "";
   for (const u of m.mentions ?? []) text = text.replaceAll(new RegExp(`<@!?${u.id}>`, "g"), `@${u.global_name ?? u.username}`);
@@ -545,11 +550,12 @@ function deliver(m: Message, review: Review, bot: Bot, why: string) {
   if (!USER_TYPES.has(m.type ?? 0) || m.author.id === bot.user.id) return;
   if (opts.elsewhere && within(opts.elsewhere, bot, m.guild_id, m.channel_id)) return;
   const home = atHome(bot, m.guild_id, m.channel_id);
-  if (opts.home && !(home && !m.webhook_id && (isStaff(rolesOf(m), m.author.id) || isGuest(m.guild_id, m.channel_id, m.author.id)))) return;
+  const theirs = home && !m.webhook_id && (isStaff(rolesOf(m), m.author.id) || isGuest(m.guild_id, m.channel_id, m.author.id));
+  if (opts.home && !theirs && !opts.andPublic) return;
   scopeOf(bot, m.guild_id!, m.channel_id)
     .then((scope) => {
       // a public-only bot never takes in a private channel's words, even one Discord lets it see
-      if (opts.publicOnly && scope.kind !== "public") return;
+      if ((opts.publicOnly || (opts.home && !theirs)) && scope.kind !== "public") return;
       const text = m.content || "";
       const toYou =
         home ||
@@ -659,14 +665,15 @@ function clicked(i: Click, bot: Bot) {
   const id = i.data?.custom_id;
   if (!id || opts.ignoreClick?.(id)) return;
   // two agents can share an account, and each gets every click: one answers for its own channels only
-  if (opts.home ? !atHome(bot, i.guild_id, i.channel_id) : opts.publicOnly && !isPublic(bot, i.guild_id!, i.channel_id)) return;
+  const open = isPublic(bot, i.guild_id!, i.channel_id);
+  if (opts.home ? !atHome(bot, i.guild_id, i.channel_id) && !(opts.andPublic && open) : opts.publicOnly && !open) return;
   if (opts.elsewhere && within(opts.elsewhere, bot, i.guild_id, i.channel_id)) return;
   // has to be answered within 3 seconds, and the agent will take longer
   void discord(`/interactions/${i.id}/${i.token}/callback`, { method: "POST", body: JSON.stringify({ type: 6 }) }).catch((e) => log(`! click: ${e.message}`));
   const who = i.member?.user ?? i.user;
   if (!who) return;
   const staff = isStaff((i.member?.roles ?? []).map((r) => bot.guilds.get(i.guild_id!)?.roles.get(r) ?? r), who.id);
-  if (opts.home && !staff) return;
+  if (opts.home && !staff && !(opts.andPublic && open)) return;
   if (staff) staffAsks.set(i.channel_id, Date.now());
   if (opts.click?.(i, { who, staff })) return;
   const values = i.data?.values?.length ? ` values="${attr(i.data.values.join(","))}"` : "";

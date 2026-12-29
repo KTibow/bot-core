@@ -109,7 +109,7 @@ phone number, can be listed in `redact.txt` beside the bots' directories. `agent
 
 Each instance normally has its own application and token. Two can share one, each in its own process, if they keep to
 different channels. The second calls `run(features, { beside: "<name>" })` and gives its agent `home` channels, where it hears
-only staff and anyone listed in `guests`. The first is `publicOnly`, and lists any public ones among those channels in
+only staff and anyone listed in `guests`. (One agent that needs both a private home and the public channels sets `andPublic`.) The first is `publicOnly`, and lists any public ones among those channels in
 `elsewhere`.
 
 ## Running it
