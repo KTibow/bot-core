@@ -704,8 +704,11 @@ async function runChecks(script: string): Promise<string[]> {
     const out = scrubText(stdout.trim());
     return out ? [`<checks script="${attr(script)}">\n${esc(out.slice(0, 6000))}\n</checks>`] : [];
   } catch (e) {
-    const err = e as { stderr?: string; message: string };
-    return [`<checks script="${attr(script)}" error="it failed, so nothing it watches was checked: fix it">\n${esc(scrubText(String(err.stderr || err.message)).slice(-1500))}\n</checks>`];
+    // A script says on stdout what went wrong as often as on stderr, and a killed one ran out of time rather than failing.
+    const err = e as { stdout?: string; stderr?: string; killed?: boolean; message: string };
+    const said = [err.stdout?.trim(), err.stderr?.trim()].filter(Boolean).join("\n") || err.message;
+    const how = err.killed ? "it ran past 3 minutes and was stopped" : "it failed";
+    return [`<checks script="${attr(script)}" error="${how}, so nothing after that point was checked: fix it">\n${esc(scrubText(said).slice(-1500))}\n</checks>`];
   }
 }
 
