@@ -521,7 +521,7 @@ export function tools(host: Host): Tool[] {
       shape: {
         channel,
         name: z.string().min(1).max(100),
-        message: z.string().optional().describe("Id of the message in that channel to start it from; never private"),
+        message: z.string().optional().describe("Id or link of the message in that channel to start it from; never private"),
         private: z.boolean().optional().describe("Default true, or false with `message`"),
         members: z.array(z.string()).optional().describe("User ids to add"),
       },
@@ -535,7 +535,7 @@ export function tools(host: Host): Tool[] {
           if (!verdict.ok) return `NOT DONE: ${verdict.why}. ${or(verdict, "pick another name.")}`;
         }
         const thread = message
-          ? await discord<RestChannel>(`/channels/${channel}/messages/${message}/threads`, { method: "POST", body: JSON.stringify({ name, auto_archive_duration: 10080 }) })
+          ? await discord<RestChannel>(`/channels/${channel}/messages/${message.match(/\d+(?=\D*$)/)?.[0] ?? message}/threads`, { method: "POST", body: JSON.stringify({ name, auto_archive_duration: 10080 }) })
           : await discord<RestChannel>(`/channels/${channel}/threads`, { method: "POST", body: JSON.stringify({ name, type: isPrivate ? 12 : 11, invitable: true, auto_archive_duration: 10080 }) });
         host.learned(thread);
         const missed: string[] = [];
