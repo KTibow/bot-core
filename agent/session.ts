@@ -19,7 +19,7 @@ import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSyn
 import { basename, resolve } from "node:path";
 import { createSdkMcpServer, query, tool, type AgentDefinition, type HookCallback, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { mergeLogConflicts } from "../syncthing.ts";
-import { Blocked, ending, nudge, replacedNews, replacedNote, type Replacement } from "./blocked.ts";
+import { asked as modelAsked, Blocked, ending, nudge, replacedNews, replacedNote, type Replacement } from "./blocked.ts";
 import { config } from "./config.ts";
 import { isSecretFile, observe, scrubOutput, scrubText, textOf } from "./egress.ts";
 import { health } from "./health.ts";
@@ -754,9 +754,8 @@ export function startSession(
         }
         log({ result: m.subtype, context: usage.context, cost: delta.cost, total_cost: now.total, models: delta.models, ms: m.duration_ms });
         const { category } = turn;
-        // asked: a message came back, or the model billed for the turn (in case a blanked reply comes as no message at all)
         const billed = Object.keys(delta.models);
-        const how = ending(m, !!turn.answered, !!turn.compacted, !!turn.called || billed.length > 0, turn.filtered);
+        const how = ending(m, !!turn.answered, !!turn.compacted, modelAsked(!!turn.called, billed.length > 0, m.duration_ms ?? 0), turn.filtered);
         // what the operator is told it was: which model, by which route, and what came back
         const seen = {
           model: `${billed.join(", ") || MODEL} via ${ROUTE}`,

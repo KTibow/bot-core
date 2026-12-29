@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { test } from "node:test";
-import { Blocked, ending, type Ending } from "./blocked.ts";
+import { asked, Blocked, ending, type Ending } from "./blocked.ts";
 import { configure } from "./config.ts";
 
 const climb = (...ends: Ending[]) => {
@@ -23,6 +23,13 @@ test("how a turn ended, from its result", () => {
   assert.equal(ending({ subtype: "success", is_error: true, stop_reason: null }, true, false, true, true), "blank", "a content filter's error");
   assert.equal(ending({ subtype: "error_during_execution", is_error: true, stop_reason: null }, false, false), "neither", "an interrupt");
   assert.equal(ending({ subtype: "success", is_error: false, stop_reason: null }, false, true), "neither", "a /compact");
+});
+
+test("a turn asked the model if a message came back, or it billed and took long enough to", () => {
+  assert.equal(asked(true, false, 5), true);
+  assert.equal(asked(false, true, 3000), true, "a blanked reply that comes as no message");
+  assert.equal(asked(false, true, 20), false, "the bill is a background agent's");
+  assert.equal(asked(false, false, 3000), false);
 });
 
 test("refusals: two nudges, then new sessions, then it waits", () => {

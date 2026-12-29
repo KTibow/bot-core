@@ -23,7 +23,8 @@ const REPLACEMENTS: Replacement[] = ["replace", "bare", "wait"];
 
 /** From the turn's result message, whether the main thread got anything from the model, and whether it was a /compact.
  *  `called`: whether the model was asked at all. A turn Claude Code ends without asking it is no sign of a filter: a
- *  restart can bring a couple, a few ms each, and counting them would replace a healthy session.
+ *  restart can bring a couple, a few ms each, and so does every notice that an agent is waiting on work of its own; counting
+ *  them would replace a healthy session.
  *  `filtered`: a content filter's error ended it, which is a blank answer that says so. */
 export function ending(r: { subtype: string; is_error?: boolean; stop_reason?: string | null }, answered: boolean, compacted: boolean, called = true, filtered = false): Ending {
   // first, since a reply can be stopped partway, and Claude Code reports the stop as an API error
@@ -32,6 +33,11 @@ export function ending(r: { subtype: string; is_error?: boolean; stop_reason?: s
   if (r.subtype !== "success" || r.is_error || compacted || !called) return "neither";
   return answered ? "answered" : "blank";
 }
+
+/** Whether a turn asked the model: a message came back, or it billed (in case a blanked reply comes as no message at all).
+ *  An agent running in the background bills into the same total, so the bill counts only for a turn that took long enough
+ *  to have reached an API. */
+export const asked = (called: boolean, billed: boolean, ms: number) => called || (billed && ms >= 200);
 
 export class Blocked {
   /** blocked turns in a row in this session */
