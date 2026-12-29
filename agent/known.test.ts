@@ -19,7 +19,7 @@ test("listed values are hidden as written, under the name above them, and a chan
     assert.match(say("call 206-555-0100 or 206 555 0100"), /^call \[REDACTED phone #\w+\] or 206 555 0100$/);
     assert.deepEqual(log, ["[known] values listed to hide: 1. too short or ordinary to hide everywhere, so not hidden: line 5"]);
     writeFileSync(file, "# phone\n206-555-0100\n206 555 0100\n");
-    assert.doesNotMatch(say("call 206-555-0100 or 206 555 0100"), /555/);
+    assert.doesNotMatch(say("call 206-555-0100 or 206 555 0100"), /555[- ]/); // a tag can have 555 in it by chance
     assert.equal(log.length, 2);
   } finally {
     rmSync(dir, { recursive: true });
