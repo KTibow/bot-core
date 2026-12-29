@@ -597,8 +597,9 @@ export function startSession(
       type: "user",
       message: { role: "user", content: body },
       parent_tool_use_id: null,
-      // into the running turn at its next tool boundary, or a new turn if it's idle
-      priority: busy ? "next" : "later",
+      // into the running turn at its next tool boundary, or a new turn if it's idle. Never "later": a turn that a
+      // background task's notice started isn't known here yet, and "later" waits until every such turn is over
+      priority: "next",
     });
     busy = true;
   }
@@ -697,7 +698,8 @@ export function startSession(
         turn.category = m.api_refusal_category ?? undefined;
         log({ refusal: m.api_refusal_category ?? null });
       } else if (m.type === "assistant") {
-        if (!m.parent_tool_use_id) turn.called = true;
+        // busy too: a background task's notice starts a turn without `send`
+        if (!m.parent_tool_use_id) turn.called = busy = true;
         // a content filter's error is about the conversation too, not the API: taken for an outage, it would keep a session
         // that no provider will answer
         const words = m.error ? m.message.content.map((b) => (b.type === "text" ? b.text : "")).join(" ").trim() : "";

@@ -25,7 +25,8 @@ const api = createServer(async (req, res) => {
   const j = JSON.parse(raw || "{}");
   if (!req.url!.startsWith("/v1/messages") || req.url!.includes("count_tokens")) return void res.writeHead(404).end("{}");
   const whole = JSON.stringify(j.messages);
-  const last = JSON.stringify(j.messages.findLast((m: { role: string }) => m.role === "user"));
+  // all that came since its last reply: a message sent mid-turn follows the tool's result, with the role "system"
+  const last = JSON.stringify(j.messages.slice(j.messages.findLastIndex((m: { role: string }) => m.role === "assistant") + 1));
   const tools = (j.tools ?? []).map((t: { name: string }) => t.name) as string[];
   seen.push({ model: j.model, key: req.headers.authorization, tools, spawn: j.tools?.find((t: { name: string }) => /spawn/.test(t.name))?.description, system: JSON.stringify(j.system), agent: !!req.headers["x-claude-code-agent-id"], text: whole });
   // auto mode's judge lets everything through
@@ -84,7 +85,8 @@ test("spawn", { timeout: 240_000 }, async (t) => {
   t.after(() => (api.close(), setTimeout(() => process.exit(), 500).unref()));
   /** Sends `go`; the main thread answers it with one spawn call, then [OK]. */
   const ask = (go: string, input: object, rest: typeof script = () => "done") => {
-    script = (model, last, whole) => (model === "main" ? (last.includes(go) && !last.includes("tool_result") ? { tool: "spawn", input } : "[OK]") : rest(model, last, whole));
+    let spawned = false; // `go` may come in with a tool's result, when the last test's report is still being read
+    script = (model, last, whole) => (model === "main" ? (last.includes(go) && !spawned ? ((spawned = true), { tool: "spawn", input }) : "[OK]") : rest(model, last, whole));
     seen.length = 0;
     session.send(go);
   };
@@ -175,6 +177,24 @@ test("spawn", { timeout: 240_000 }, async (t) => {
       assert(!seen.some((s) => s.agent));
       await until("idle", () => !session.busy());
     }
+  });
+
+  await t.test("a message during a turn that a report started joins that turn", async () => {
+    await until("idle", () => !session.busy());
+    slow = { cheap: 1500, main: 700 };
+    let looked = 0;
+    // the report's own turn reads a file, so it has a tool boundary for the message to come in at
+    script = (model, last) => (model !== "main" ? "REPORT-20" : last.includes("GO-20") && !last.includes("tool_result") ? { tool: "spawn", input: { prompt: "TASK-20", title: "a job", model: "fake:cheap" } }
+      : last.includes("REPORT-20") && !looked++ ? { tool: "Read", input: { file_path: `${root}/prompt.md` } } : "[OK]");
+    seen.length = 0;
+    session.send("GO-20");
+    const mains = () => seen.filter((s) => s.model === "main" && s.tools.length);
+    await until("the report's turn", () => mains().some((s) => s.text.includes("REPORT-20")));
+    const before = mains().length;
+    session.send("GO-21");
+    await until("the message", () => mains().some((s) => s.text.includes("GO-21")));
+    assert.equal(mains().findIndex((s) => s.text.includes("GO-21")), before, "with the tool's result, not after the turn");
+    slow = {};
   });
 
   await t.test("after a compaction the prompt is the current one, once, and a helper at work survives it", async () => {
