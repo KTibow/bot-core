@@ -517,22 +517,26 @@ export function tools(host: Host): Tool[] {
     },
     {
       name: "create_thread",
-      description: "Start a thread in a channel. Private by default, which in a ticket means the customer can't see it. People in `members` are added without a ping; `send` to it to talk to them.",
+      description: "Start a thread in a channel. Private by default, which in a ticket means the customer can't see it. With `message` it hangs off that message instead, anyone's, and everyone who can see the channel can see it. People in `members` are added without a ping; `send` to it to talk to them.",
       shape: {
         channel,
         name: z.string().min(1).max(100),
-        private: z.boolean().optional().describe("Default true"),
+        message: z.string().optional().describe("Id of the message in that channel to start it from; never private"),
+        private: z.boolean().optional().describe("Default true, or false with `message`"),
         members: z.array(z.string()).optional().describe("User ids to add"),
       },
-      async run({ channel, name, private: isPrivate = true, members = [] }) {
+      async run({ channel, name, message, private: isPrivate = !message, members = [] }) {
         const off = await offLimits(channel);
         if (off) return off;
+        if (message && isPrivate) return "NOT DONE: a thread on a message can't be private. Leave out `message`, or `private`.";
         if (!isPrivate) {
           const scope = await host.scope(channel);
           const verdict = await judge(channel, scope, name);
           if (!verdict.ok) return `NOT DONE: ${verdict.why}. ${or(verdict, "pick another name.")}`;
         }
-        const thread = await discord<RestChannel>(`/channels/${channel}/threads`, { method: "POST", body: JSON.stringify({ name, type: isPrivate ? 12 : 11, invitable: true, auto_archive_duration: 10080 }) });
+        const thread = message
+          ? await discord<RestChannel>(`/channels/${channel}/messages/${message}/threads`, { method: "POST", body: JSON.stringify({ name, auto_archive_duration: 10080 }) })
+          : await discord<RestChannel>(`/channels/${channel}/threads`, { method: "POST", body: JSON.stringify({ name, type: isPrivate ? 12 : 11, invitable: true, auto_archive_duration: 10080 }) });
         host.learned(thread);
         const missed: string[] = [];
         for (const id of members) await discord(`/channels/${thread.id}/thread-members/${id}`, { method: "PUT" }).catch(() => missed.push(id));
