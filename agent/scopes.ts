@@ -77,8 +77,20 @@ function insider(guildId: string, userId: string, botUser: string) {
   const hit = insiders.get(userId);
   if (hit && Date.now() - hit.at < TTL * 6) return hit.inside;
   const inside = (async () => {
-    const member = await discord<{ roles: string[]; user: { bot?: boolean } }>(`/guilds/${guildId}/members/${userId}`).catch(() => undefined);
-    if (!member) return false;
+    let gone = true;
+    const member = await discord<{ roles: string[]; user: { bot?: boolean } }>(`/guilds/${guildId}/members/${userId}`).catch((error) => {
+      gone = / 404: /.test(String(error));
+      return undefined;
+    });
+    if (!member) {
+      // A lookup that failed isn't someone who left: outside for this answer, but asked again next time, or one dropped
+      // connection makes every channel they're named in read as shared for an hour.
+      if (!gone) {
+        insiders.delete(userId);
+        cache.clear();
+      }
+      return false;
+    }
     if (member.user.bot) return true;
     const names = new Map((await guildRoles(guildId)).map((r) => [r.id, r.name]));
     return config().isStaff(member.roles.map((r) => names.get(r) ?? r), userId);
