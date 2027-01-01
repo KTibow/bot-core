@@ -627,10 +627,12 @@ export function audience(channel: string, scope: Scope, host: Host) {
   return `${name}, a private staff channel`;
 }
 
-const line = (m: RestMessage) => {
+export const line = (m: RestMessage) => {
   // everything it says, embeds in full: a message is often only an embed or components, and its edits start from here
   const text = [m.content, ...forwardLines(m), ...richLines(m), ...sentEmbeds(m).map((e) => `[embed: ${embedText(e)}]`)].filter(Boolean).join("\n");
   const files = m.attachments?.map((a) => a.url).join(" ");
-  return `${head(m)} ${text}${files ? ` ${files}` : ""}`;
+  // an answer is often in the thread on a message, which nothing else here shows; `<#id>` is what `read` takes
+  const thread = m.thread ? `\n[thread on this message: <#${m.thread.id}> "${m.thread.name}", ${m.thread.total_message_sent ?? m.thread.message_count ?? "?"} messages: read it for the replies]` : "";
+  return `${head(m)} ${text}${files ? ` ${files}` : ""}${thread}`;
 };
 const head = (m: RestMessage) => `[${m.timestamp.slice(0, 16)}Z ${m.id}] ${m.author.global_name ?? m.author.username}${m.author.bot ? " (bot)" : ""} <${m.author.id}>:`;

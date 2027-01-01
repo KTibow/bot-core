@@ -74,6 +74,8 @@ export type Message = {
   components?: Component[];
   flags?: number;
   poll?: { question: { text?: string }; answers: { poll_media: { text?: string } }[] };
+  /** the thread started from this message, when there is one */
+  thread?: { id: string; name: string; message_count?: number; total_message_sent?: number };
 };
 export type Component = {
   type: number;
